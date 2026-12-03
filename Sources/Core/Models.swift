@@ -10,6 +10,9 @@ public struct PairedMonitor: Codable, Identifiable, Equatable, Sendable {
     public var displayVendor: UInt32?
     public var displayModel: UInt32?
     public var macInput: String?
+    /// Top of the brightness scale. Samsung uses 0–50 on recent monitors, 0–100 or 0–20 on others.
+    /// Nil means 50 until the monitor reports a higher value.
+    public var brightnessMax: Int?
     public init(id: String, name: String, host: String) { self.id = id; self.name = name; self.host = host }
 }
 
@@ -17,19 +20,58 @@ public struct Preset: Codable, Identifiable, Equatable, Sendable {
     public var id: UUID = UUID()
     public var name: String
     public var symbol: String
-    public var backlight: Int
+    /// Brightness as a percentage, so a preset means the same on monitors with different scales.
+    public var brightness: Int
     public var contrast: Int
     public var colorTone: String
     public var soundMode: String
-    public init(name: String, symbol: String, backlight: Int, contrast: Int, colorTone: String, soundMode: String) {
-        self.name = name; self.symbol = symbol; self.backlight = backlight
+    public init(name: String, symbol: String, brightness: Int, contrast: Int, colorTone: String, soundMode: String) {
+        self.name = name; self.symbol = symbol; self.brightness = brightness
         self.contrast = contrast; self.colorTone = colorTone; self.soundMode = soundMode
     }
     public static let defaults = [
-        Preset(name: "Day", symbol: "sun.max", backlight: 50, contrast: 50, colorTone: "Warm1", soundMode: "Amplify"),
-        Preset(name: "Night", symbol: "moon", backlight: 15, contrast: 50, colorTone: "Warm2", soundMode: "Amplify"),
-        Preset(name: "Movie", symbol: "film", backlight: 30, contrast: 50, colorTone: "Standard", soundMode: "Standard"),
+        Preset(name: "Day", symbol: "sun.max", brightness: 100, contrast: 50, colorTone: "Warm1", soundMode: "Amplify"),
+        Preset(name: "Night", symbol: "moon", brightness: 30, contrast: 50, colorTone: "Warm2", soundMode: "Amplify"),
+        Preset(name: "Movie", symbol: "film", brightness: 60, contrast: 50, colorTone: "Standard", soundMode: "Standard"),
     ]
+
+    private enum CodingKeys: String, CodingKey { case id, name, symbol, brightness, backlight, contrast, colorTone, soundMode }
+
+    /// Versions before 1.0.3 saved `backlight` on the 0–50 scale.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try c.decode(String.self, forKey: .name)
+        symbol = try c.decode(String.self, forKey: .symbol)
+        if let b = try c.decodeIfPresent(Int.self, forKey: .brightness) { brightness = b }
+        else { brightness = min(100, (try c.decodeIfPresent(Int.self, forKey: .backlight) ?? 25) * 2) }
+        contrast = try c.decode(Int.self, forKey: .contrast)
+        colorTone = try c.decode(String.self, forKey: .colorTone)
+        soundMode = try c.decode(String.self, forKey: .soundMode)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(name, forKey: .name); try c.encode(symbol, forKey: .symbol)
+        try c.encode(brightness, forKey: .brightness); try c.encode(contrast, forKey: .contrast)
+        try c.encode(colorTone, forKey: .colorTone); try c.encode(soundMode, forKey: .soundMode)
+    }
+}
+
+public enum Scale {
+    /// Picks the brightness scale from a reported value: anything above the assumed top means a wider scale.
+    public static func brightnessMax(current: Int?, observed: Int) -> Int? {
+        let top = current ?? 50
+        guard observed > top else { return current }
+        return observed > 50 ? 100 : 50
+    }
+    public static func toPercent(_ value: Int, max: Int) -> Int { max > 0 ? Int((Double(value) * 100 / Double(max)).rounded()) : 0 }
+    public static func fromPercent(_ percent: Int, max: Int) -> Int { Int((Double(percent) * Double(max) / 100).rounded()) }
+    /// A slider range that always includes the current value, for monitors whose scale differs from the test monitor.
+    public static func widened(_ range: ClosedRange<Int>, toInclude value: Int?) -> ClosedRange<Int> {
+        guard let value else { return range }
+        return Swift.min(range.lowerBound, value)...Swift.max(range.upperBound, value)
+    }
 }
 
 public struct Schedule: Codable, Equatable, Sendable {
@@ -54,7 +96,6 @@ public struct Schedule: Codable, Equatable, Sendable {
 public struct AppSettings: Codable, Equatable, Sendable {
     public var monitors: [PairedMonitor] = []
     public var handleKeys = true
-    public var alwaysTakeVolumeKeys = false
     public var showHUD = true
     public var showTouchBarControls = true
     public var followPower = false
@@ -71,7 +112,6 @@ public struct AppSettings: Codable, Equatable, Sendable {
         let d = AppSettings()
         monitors = try c.decodeIfPresent([PairedMonitor].self, forKey: .monitors) ?? d.monitors
         handleKeys = try c.decodeIfPresent(Bool.self, forKey: .handleKeys) ?? d.handleKeys
-        alwaysTakeVolumeKeys = try c.decodeIfPresent(Bool.self, forKey: .alwaysTakeVolumeKeys) ?? d.alwaysTakeVolumeKeys
         showHUD = try c.decodeIfPresent(Bool.self, forKey: .showHUD) ?? d.showHUD
         showTouchBarControls = try c.decodeIfPresent(Bool.self, forKey: .showTouchBarControls) ?? d.showTouchBarControls
         followPower = try c.decodeIfPresent(Bool.self, forKey: .followPower) ?? d.followPower

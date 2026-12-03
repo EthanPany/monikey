@@ -16,6 +16,7 @@ public enum JSONValue: Codable, Equatable, Hashable, Sendable {
 }
 
 /// A monitor setting exposed by Samsung IP Control. Every case was checked against an Odyssey G80SD.
+/// Other models may lack some of them; the app hides any setting a monitor won't read.
 public enum Setting: String, CaseIterable, Codable, Sendable {
     case backlight, volume, mute, contrast, sharpness, color, tint, shadowDetail
     case colorTone, soundMode, gameMode, contrastEnhancer, inputSource, power, pictureMode
@@ -45,6 +46,7 @@ public enum Setting: String, CaseIterable, Codable, Sendable {
         default: rawValue
         }
     }
+    /// Ranges seen on the test monitor. The app widens them when another monitor reports a value outside.
     public var range: ClosedRange<Int>? {
         switch self {
         case .backlight, .contrast, .color: 0...50

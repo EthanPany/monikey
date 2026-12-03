@@ -99,4 +99,27 @@ final class CoreTests: XCTestCase {
         s.save(d)
         XCTAssertEqual(AppSettings.load(d), s)
     }
+
+    func testBrightnessScaleWidensOnlyWhenNeeded() {
+        XCTAssertNil(Scale.brightnessMax(current: nil, observed: 42))
+        XCTAssertEqual(Scale.brightnessMax(current: nil, observed: 80), 100)
+        XCTAssertEqual(Scale.brightnessMax(current: 20, observed: 35), 50)
+        XCTAssertEqual(Scale.brightnessMax(current: 100, observed: 10), 100)
+    }
+
+    func testPercentConversion() {
+        XCTAssertEqual(Scale.fromPercent(30, max: 50), 15)
+        XCTAssertEqual(Scale.fromPercent(30, max: 100), 30)
+        XCTAssertEqual(Scale.toPercent(25, max: 50), 50)
+        XCTAssertEqual(Scale.widened(0...50, toInclude: 80), 0...80)
+        XCTAssertEqual(Scale.widened(-5...5, toInclude: nil), -5...5)
+    }
+
+    func testOldPresetsMigrateToPercent() throws {
+        let old = #"{"name":"Night","symbol":"moon","backlight":15,"contrast":50,"colorTone":"Warm2","soundMode":"Amplify"}"#
+        let p = try JSONDecoder().decode(Preset.self, from: Data(old.utf8))
+        XCTAssertEqual(p.brightness, 30)
+        let again = try JSONDecoder().decode(Preset.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(again, p)
+    }
 }

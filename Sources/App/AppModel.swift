@@ -69,13 +69,13 @@ private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category:
         }
         hud.onDrag = { [unowned self] kind, level in
             if kind == .brightness {
-                set(.backlight, .int(Int((level * 50).rounded())))
+                set(.backlight, .int(Int((level * Double(brightnessMax)).rounded())))
             } else {
                 if isMuted { set(.mute, .string("muteOff")) }
                 set(.volume, .int(Int((level * 100).rounded())))
             }
         }
-        touchBar.read = { [unowned self] in (int(.backlight), int(.volume)) }
+        touchBar.read = { [unowned self] in (int(.backlight), brightnessMax, int(.volume)) }
         touchBar.setBrightness = { [unowned self] in set(.backlight, .int($0)) }
         touchBar.setVolume = { [unowned self] in set(.volume, .int($0)) }
         watcher = DisplayWatcher { [unowned self] in reconcile() }
@@ -191,6 +191,7 @@ private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category:
         guard !newValues.isEmpty else { throw IPControlError.badResponse }
         values = newValues
         available = newAvailable
+        noteBrightness(newValues[.backlight]?.intValue)
         if let id = activeMonitorID, let i = settings.monitors.firstIndex(where: { $0.id == id }),
            let info = try? await client.deviceInformation() {
             settings.monitors[i].modelID = info["modelID"]?.stringValue
@@ -204,6 +205,31 @@ private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category:
         for s in [Setting.backlight, .volume, .mute, .gameMode, .inputSource] where available.contains(s) {
             if let v = try? await client.read(s) { values[s] = v }
         }
+        noteBrightness(int(.backlight))
+    }
+
+    /// Widens the brightness scale when the monitor reports a value above it.
+    private func noteBrightness(_ value: Int?) {
+        guard let value, let i = settings.monitors.firstIndex(where: { $0.id == activeMonitorID }) else { return }
+        let next = Scale.brightnessMax(current: settings.monitors[i].brightnessMax, observed: value)
+        if next != settings.monitors[i].brightnessMax { settings.monitors[i].brightnessMax = next }
+    }
+
+    var brightnessMax: Int { activeMonitor?.brightnessMax ?? 50 }
+
+    func setBrightnessMax(_ max: Int) {
+        guard let i = settings.monitors.firstIndex(where: { $0.id == activeMonitorID }) else { return }
+        settings.monitors[i].brightnessMax = max
+    }
+
+    /// The slider range for a setting on the connected monitor.
+    func range(_ s: Setting) -> ClosedRange<Int>? {
+        if s == .backlight { return 0...brightnessMax }
+        return s.range.map { Scale.widened($0, toInclude: values[s]?.intValue) }
+    }
+
+    func setBrightnessPercent(_ percent: Int) {
+        set(.backlight, .int(Scale.fromPercent(percent, max: brightnessMax)))
     }
 
     private func didConnectAfterPlugIn(_ client: IPControlClient) async {
@@ -244,7 +270,9 @@ private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category:
                 m.pin = await trial.certificateFingerprint
                 displays = Displays.online()
                 let taken = Set(settings.monitors.filter { $0.id != id }.compactMap(\.displayModel))
-                if let d = displays.first(where: { $0.isSamsung && !taken.contains($0.model) }) {
+                // Prefer a Samsung screen; some models report another vendor, so fall back to any external one.
+                let free = displays.filter { !$0.isBuiltIn && !taken.contains($0.model) }
+                if let d = free.first(where: \.isSamsung) ?? free.first {
                     m.displayVendor = d.vendor
                     m.displayModel = d.model
                 }
@@ -301,17 +329,20 @@ private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category:
     func toggleMute() { set(.mute, .string(isMuted ? "muteOff" : "muteOn")) }
     func toggleGameMode() { set(.gameMode, .string(isGameMode ? "Off" : "On")) }
 
+    /// Skips any part of a preset the monitor doesn't have.
     func apply(_ p: Preset) {
-        set(.backlight, .int(p.backlight))
-        set(.contrast, .int(p.contrast))
-        set(.colorTone, .string(p.colorTone))
-        set(.soundMode, .string(p.soundMode))
+        if available.contains(.backlight) { setBrightnessPercent(p.brightness) }
+        if available.contains(.contrast) { set(.contrast, .int(p.contrast)) }
+        if available.contains(.colorTone) { set(.colorTone, .string(p.colorTone)) }
+        if available.contains(.soundMode) { set(.soundMode, .string(p.soundMode)) }
     }
 
     func activePreset() -> Preset? {
-        settings.presets.first {
-            $0.backlight == int(.backlight, default: -1) && $0.contrast == int(.contrast, default: -1)
-                && $0.colorTone == string(.colorTone) && $0.soundMode == string(.soundMode)
+        settings.presets.first { p in
+            (!available.contains(.backlight) || Scale.fromPercent(p.brightness, max: brightnessMax) == int(.backlight, default: -1))
+                && (!available.contains(.contrast) || p.contrast == int(.contrast, default: -1))
+                && (!available.contains(.colorTone) || p.colorTone == string(.colorTone))
+                && (!available.contains(.soundMode) || p.soundMode == string(.soundMode))
         }
     }
 
@@ -324,7 +355,7 @@ private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category:
 
     func captureCurrent(into id: UUID) {
         guard let i = settings.presets.firstIndex(where: { $0.id == id }) else { return }
-        settings.presets[i].backlight = int(.backlight)
+        settings.presets[i].brightness = Scale.toPercent(int(.backlight), max: brightnessMax)
         settings.presets[i].contrast = int(.contrast)
         settings.presets[i].colorTone = string(.colorTone)
         settings.presets[i].soundMode = string(.soundMode)
@@ -350,13 +381,14 @@ private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category:
         let fine = flags.contains(.shift) && flags.contains(.option)
         switch key {
         case .brightnessUp, .brightnessDown:
-            guard Displays.pointerIsOn(display.id) else { return false }
-            let v = KeyStep.brightness(int(.backlight), up: key == .brightnessUp, fine: fine, in: 0...50)
+            guard available.contains(.backlight), Displays.pointerIsOn(display.id) else { return false }
+            let v = KeyStep.brightness(int(.backlight), up: key == .brightnessUp, fine: fine, in: 0...brightnessMax)
             set(.backlight, .int(v))
-            showLevel(.brightness, Double(v) / 50, on: display)
+            showLevel(.brightness, Double(v) / Double(brightnessMax), on: display)
         case .soundUp, .soundDown, .mute:
-            guard settings.alwaysTakeVolumeKeys || AudioRouter.defaultOutputName()?.lowercased() == display.name.lowercased()
-            else { return false }
+            guard available.contains(key == .mute ? .mute : .volume) else { return false }
+            // Leave the keys to macOS when sound is playing somewhere else, such as headphones or USB speakers.
+            guard AudioRouter.outputIsDisplay(display, among: Displays.online()) else { return false }
             if key == .mute {
                 toggleMute()
             } else {

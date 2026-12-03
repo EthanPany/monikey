@@ -82,11 +82,17 @@ struct PanelView: View {
     }
 
     @ViewBuilder private var controls: some View {
-        LevelRow(symbol: "sun.max.fill", label: "Brightness", range: 0...50, value: model.int(.backlight)) { model.set(.backlight, .int($0)) }
-        LevelRow(symbol: model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: "Volume", range: 0...100, value: model.int(.volume)) { model.set(.volume, .int($0)) }
+        if model.available.contains(.backlight) {
+            LevelRow(symbol: "sun.max.fill", label: "Brightness", range: 0...model.brightnessMax, value: model.int(.backlight)) { model.set(.backlight, .int($0)) }
+        }
+        if model.available.contains(.volume) {
+            LevelRow(symbol: model.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: "Volume", range: 0...100, value: model.int(.volume)) { model.set(.volume, .int($0)) }
+        }
 
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
-            QuickToggle(title: "Mute", symbol: "speaker.slash", isOn: model.isMuted) { model.toggleMute() }
+            if model.available.contains(.mute) {
+                QuickToggle(title: "Mute", symbol: "speaker.slash", isOn: model.isMuted) { model.toggleMute() }
+            }
             if model.available.contains(.gameMode) {
                 QuickToggle(title: "Game Mode", symbol: "gamecontroller", isOn: model.isGameMode) { model.toggleGameMode() }
             }
@@ -188,11 +194,10 @@ struct GeneralTab: View {
                         Button("Allow…") { Accessibility.requestPrompt() }
                     }
                 }
-                Toggle("Volume keys always control this monitor", isOn: $model.settings.alwaysTakeVolumeKeys)
                 Toggle("Show level indicator", isOn: $model.settings.showHUD)
                 Toggle("Add monitor sliders to the Touch Bar", isOn: $model.settings.showTouchBarControls)
             } footer: {
-                Text("Keys only reach the monitor while it's plugged in. Hold Shift and Option for single steps.")
+                Text("Brightness keys follow the screen under the pointer. Volume keys reach the monitor only while its speakers are the sound output. Hold Shift and Option for single steps.")
             }
         }
         .formStyle(.grouped)
@@ -264,6 +269,11 @@ struct DisplayTab: View {
             } else {
                 Section("Picture") {
                     slider("Brightness", .backlight)
+                    if model.available.contains(.backlight) {
+                        Picker("Brightness Scale", selection: Binding(get: { model.brightnessMax }, set: { model.setBrightnessMax($0) })) {
+                            ForEach([20, 50, 100], id: \.self) { Text("0–\($0)").tag($0) }
+                        }
+                    }
                     slider("Contrast", .contrast)
                     slider("Sharpness", .sharpness)
                     slider("Color", .color)
@@ -287,7 +297,7 @@ struct DisplayTab: View {
     }
 
     @ViewBuilder private func slider(_ title: String, _ s: Setting) -> some View {
-        if model.available.contains(s), let r = s.range {
+        if model.available.contains(s), let r = model.range(s) {
             LabeledContent(title) {
                 HStack {
                     Slider(value: Binding(get: { Double(model.int(s)) }, set: { model.set(s, .int(Int($0.rounded()))) }),
@@ -344,7 +354,7 @@ struct AutomationTab: View {
                         Button("Use Current Settings") { model.captureCurrent(into: p.id) }.controlSize(.small).disabled(!model.isConnected)
                     } label: {
                         Label(p.name, systemImage: p.symbol)
-                        Text("Brightness \(p.backlight), contrast \(p.contrast), \(p.colorTone), \(p.soundMode)")
+                        Text("Brightness \(p.brightness)%, contrast \(p.contrast), \(p.colorTone), \(p.soundMode)")
                     }
                 }
             }

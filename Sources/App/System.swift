@@ -12,6 +12,7 @@ struct DisplayInfo: Identifiable, Equatable {
     let vendor: UInt32
     let model: UInt32
     let name: String
+    var isBuiltIn: Bool { CGDisplayIsBuiltin(id) != 0 }
     static let samsungVendor: UInt32 = 0x4C2D
     var isSamsung: Bool { vendor == Self.samsungVendor }
 }
@@ -49,19 +50,47 @@ final class DisplayWatcher: @unchecked Sendable {
 }
 
 enum AudioRouter {
-    static func defaultOutputName() -> String? {
+    /// True when the Mac's current sound output is the given display's own speakers.
+    /// Matches by name first. If the name matches no connected display, any DisplayPort or HDMI output counts,
+    /// since macOS sometimes names display audio differently from the screen.
+    static func outputIsDisplay(_ display: DisplayInfo, among displays: [DisplayInfo]) -> Bool {
+        guard let device = defaultOutputDevice(), let name = string(device, kAudioObjectPropertyName)?.lowercased()
+        else { return false }
+        if name == display.name.lowercased() { return true }
+        if displays.contains(where: { $0.name.lowercased() == name }) { return false }
+        let transport = uint32(device, kAudioDevicePropertyTransportType)
+        return transport == kAudioDeviceTransportTypeDisplayPort || transport == kAudioDeviceTransportTypeHDMI
+    }
+
+    private static func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+                                   mElement: kAudioObjectPropertyElementMain)
+    }
+
+    private static func defaultOutputDevice() -> AudioDeviceID? {
         var device = AudioDeviceID(0)
         var size = UInt32(MemoryLayout<AudioDeviceID>.size)
-        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
-                                                 mScope: kAudioObjectPropertyScopeGlobal,
-                                                 mElement: kAudioObjectPropertyElementMain)
-        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device) == noErr
+        var a = address(kAudioHardwarePropertyDefaultOutputDevice)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a, 0, nil, &size, &device) == noErr,
+              device != kAudioObjectUnknown
         else { return nil }
-        var name: Unmanaged<CFString>?
-        size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        address.mSelector = kAudioObjectPropertyName
-        guard AudioObjectGetPropertyData(device, &address, 0, nil, &size, &name) == noErr else { return nil }
-        return name?.takeRetainedValue() as String?
+        return device
+    }
+
+    private static func string(_ device: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> String? {
+        var value: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        var a = address(selector)
+        guard AudioObjectGetPropertyData(device, &a, 0, nil, &size, &value) == noErr else { return nil }
+        return value?.takeRetainedValue() as String?
+    }
+
+    private static func uint32(_ device: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> UInt32? {
+        var value = UInt32(0)
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        var a = address(selector)
+        guard AudioObjectGetPropertyData(device, &a, 0, nil, &size, &value) == noErr else { return nil }
+        return value
     }
 }
 

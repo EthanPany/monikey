@@ -5,7 +5,7 @@ import ObjectiveC
 /// is unavailable because macOS sees no volume control on a DisplayPort audio device.
 /// These are private APIs too; if they're missing, nothing appears and nothing else is affected.
 @MainActor final class TouchBarControls: NSObject, NSTouchBarDelegate {
-    var read: () -> (brightness: Int, volume: Int) = { (0, 0) }
+    var read: () -> (brightness: Int, brightnessMax: Int, volume: Int) = { (0, 50, 0) }
     var setBrightness: (Int) -> Void = { _ in }
     var setVolume: (Int) -> Void = { _ in }
 
@@ -59,7 +59,7 @@ import ObjectiveC
         if id == Self.brightnessID {
             item.label = "☀︎"
             item.slider.minValue = 0
-            item.slider.maxValue = 50
+            item.slider.maxValue = Double(current.brightnessMax)
             item.slider.integerValue = current.brightness
             brightnessSlider = item
         } else {

@@ -3,7 +3,7 @@ import DisplayMateCore
 
 enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
     case notConnected
-    var localizedStringResource: LocalizedStringResource { "The Samsung monitor isn't connected." }
+    var localizedStringResource: LocalizedStringResource { "The monitor isn't connected." }
 }
 
 @MainActor private func connectedModel() async throws -> AppModel {
@@ -16,7 +16,7 @@ struct SetBrightnessIntent: AppIntent {
     static let title: LocalizedStringResource = "Set Monitor Brightness"
     @Parameter(title: "Percent", inclusiveRange: (0, 100)) var percent: Int
     @MainActor func perform() async throws -> some IntentResult {
-        try await connectedModel().set(.backlight, .int(percent / 2))
+        try await connectedModel().setBrightnessPercent(percent)
         return .result()
     }
 }
