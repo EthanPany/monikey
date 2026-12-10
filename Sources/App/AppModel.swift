@@ -3,7 +3,7 @@ import DisplayMateCore
 import Observation
 import OSLog
 
-private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category: "app")
+private let log = Logger(subsystem: "com.ethanpan.Monikey", category: "app")
 
 @MainActor @Observable final class AppModel {
     static let shared = AppModel()
@@ -471,7 +471,7 @@ private let log = Logger(subsystem: "com.ethanpan.SamsungDisplayMate", category:
             ("mute", { $0.toggleMute() }), ("game", { $0.toggleGameMode() }), ("preset", { $0.applyNextPreset() }),
         ]
         for (name, action) in actions {
-            center.addObserver(forName: .init("com.ethanpan.SamsungDisplayMate.\(name)"), object: nil, queue: .main) { [unowned self] _ in
+            center.addObserver(forName: .init("com.ethanpan.Monikey.\(name)"), object: nil, queue: .main) { [unowned self] _ in
                 MainActor.assumeIsolated { action(self) }
             }
         }

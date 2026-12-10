@@ -71,18 +71,18 @@ jobs:
             export NOTARY_KEY_PATH="$RUNNER_TEMP/notary.p8" NOTARY_KEY_ID="$APPLE_NOTARY_KEY_ID" NOTARY_ISSUER_ID="$APPLE_NOTARY_ISSUER_ID"
           fi
           SIGNING_IDENTITY="$MACOS_SIGNING_IDENTITY" scripts/sign-and-notarize.sh \
-            "build/rel/Build/Products/Release/Samsung Display Mate.app" \
-            "dist/SamsungDisplayMate-${{ steps.version.outputs.version }}-arm64.zip"
+            "build/rel/Build/Products/Release/Monikey.app" \
+            "dist/Monikey-${{ steps.version.outputs.version }}-arm64.zip"
           rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8"
 
       - name: Check the zip unpacks to a valid app
         run: |
-          ZIP="dist/SamsungDisplayMate-${{ steps.version.outputs.version }}-arm64.zip"
+          ZIP="dist/Monikey-${{ steps.version.outputs.version }}-arm64.zip"
           mkdir -p "$RUNNER_TEMP/unzip"
           ditto -x -k "$ZIP" "$RUNNER_TEMP/unzip"
-          APP="$RUNNER_TEMP/unzip/Samsung Display Mate.app"
+          APP="$RUNNER_TEMP/unzip/Monikey.app"
           codesign --verify --deep --strict "$APP"
-          test -x "$APP/Contents/MacOS/Samsung Display Mate"
+          test -x "$APP/Contents/MacOS/Monikey"
           BUNDLE_VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")
           test "$BUNDLE_VERSION" = "${{ steps.version.outputs.version }}"
           (cd dist && shasum -a 256 *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
@@ -92,5 +92,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/*.zip dist/SHA256SUMS.txt \
-            --title "Samsung Display Mate ${{ steps.version.outputs.version }}" \
+            --title "Monikey ${{ steps.version.outputs.version }}" \
             --generate-notes --verify-tag

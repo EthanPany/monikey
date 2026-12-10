@@ -1,10 +1,12 @@
-<img src="docs/icon.png" width="128" alt="Samsung Display Mate icon: a monitor with glowing level bars on a deep blue tile">
+<img src="docs/icon.png" width="128" alt="Monikey icon: a monitor with glowing level bars on a deep blue tile">
 
-# Samsung Display Mate
+# Monikey
 
-[![CI](https://github.com/EthanPany/samsung-display-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/EthanPany/samsung-display-mate/actions/workflows/ci.yml)
+[![CI](https://github.com/EthanPany/monikey/actions/workflows/ci.yml/badge.svg)](https://github.com/EthanPany/monikey/actions/workflows/ci.yml)
 
 Control the real brightness and volume of a Samsung smart monitor from your Mac, using your normal keyboard keys.
+
+Monikey was called Samsung Display Mate until version 1.0.4. It is not affiliated with or endorsed by Samsung.
 
 Samsung's Tizen monitors often don't respond to DDC, the standard way Mac apps control external displays. This menu bar app talks to the monitor over your local network instead. It starts working when the monitor is plugged in and steps aside when it's unplugged, so there's nothing to switch on and off.
 
@@ -45,7 +47,7 @@ Only the **Odyssey OLED G8 (G80SD, 2024)** has been tested, over DisplayPort. Co
 
 ## Install
 
-Download `SamsungDisplayMate-<version>-arm64.zip` from [Releases](https://github.com/EthanPany/samsung-display-mate/releases/latest), unzip it, and move **Samsung Display Mate** to Applications.
+Download `Monikey-<version>-arm64.zip` from [Releases](https://github.com/EthanPany/monikey/releases/latest), unzip it, and move **Monikey** to Applications.
 
 From 1.0.4 on, each release also includes `SHA256SUMS.txt`. To check your download, put both files in one folder and run `shasum -a 256 -c SHA256SUMS.txt`.
 
@@ -56,7 +58,7 @@ From 1.0.4 on, each release also includes `SHA256SUMS.txt`. To check your downlo
 Releases are ad-hoc signed, not signed with an Apple Developer ID, and not notarized. The first time you open the app, macOS blocks it and says it can't check it for malicious software. To open it anyway:
 
 1. Try to open the app once, and close the warning.
-2. Go to **System Settings → Privacy & Security**, scroll down to the message about Samsung Display Mate, and choose **Open Anyway**. Confirm with your password.
+2. Go to **System Settings → Privacy & Security**, scroll down to the message about Monikey, and choose **Open Anyway**. Confirm with your password.
 
 You only need to do this once per downloaded version.
 
@@ -67,7 +69,7 @@ You only need to do this once per downloaded version.
 
 ### Accessibility permission
 
-In the **General** tab, click **Allow…** and turn on Samsung Display Mate under **System Settings → Privacy & Security → Accessibility**. The app needs this to catch your brightness, volume and mute keys. Sliders, presets and the menu bar panel work without it. You can also turn on **Open at login** in the same tab.
+In the **General** tab, click **Allow…** and turn on Monikey under **System Settings → Privacy & Security → Accessibility**. The app needs this to catch your brightness, volume and mute keys. Sliders, presets and the menu bar panel work without it. You can also turn on **Open at login** in the same tab.
 
 ## Known limitations
 
