@@ -13,5 +13,5 @@ xcodebuild build -project SamsungDisplayMate.xcodeproj -scheme SamsungDisplayMat
   PROVISIONING_PROFILE_SPECIFIER= OTHER_CODE_SIGN_FLAGS=--timestamp=none \
   DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES COPY_PHASE_STRIP=YES
 mkdir dist
-ditto -c -k --keepParent "build/rel/Build/Products/Release/Samsung Display Mate.app" "dist/SamsungDisplayMate-$VERSION-arm64.zip"
+ditto -c -k --keepParent "build/rel/Build/Products/Release/Monikey.app" "dist/Monikey-$VERSION-arm64.zip"
 shasum -a 256 dist/*.zip

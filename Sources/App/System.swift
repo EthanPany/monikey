@@ -121,7 +121,7 @@ enum AudioRouter {
 }
 
 enum Keychain {
-    private static let service = "com.ethanpan.SamsungDisplayMate.token"
+    private static let service = "com.ethanpan.Monikey.token"
     private static func query(_ account: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
     }
