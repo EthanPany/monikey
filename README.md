@@ -1,6 +1,8 @@
-<img src="docs/icon.png" width="128" alt="Samsung Display Mate icon: a monitor with glowing level bars on a deep blue tile">
+<img src="docs/icon.png" width="128" alt="Monikey icon: a monitor with glowing level bars on a deep blue tile">
 
-# Samsung Display Mate
+# Monikey
+
+**Brightness and volume keys for Samsung smart monitors.** Monikey is the Mac App Store version of [Samsung Display Mate](https://github.com/EthanPany/samsung-display-mate). It is not affiliated with or endorsed by Samsung.
 
 [![CI](https://github.com/EthanPany/samsung-display-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/EthanPany/samsung-display-mate/actions/workflows/ci.yml)
 
@@ -16,6 +18,7 @@ Traffic stays on your local network. The app has no accounts, no cloud service a
 >
 > | | `main` (GitHub release) | `appstore` (Mac App Store) |
 > |---|---|---|
+> | Name and bundle ID | Samsung Display Mate, `com.ethanpan.SamsungDisplayMate` | Monikey, `com.ethanpan.Monikey` (Apple rejects other companies' trademarks in app names) |
 > | App Sandbox | off | on |
 > | Keyboard keys | caught and taken over (Accessibility) | listened to (Input Monitoring); macOS may also show its own indicator |
 > | Touch Bar sliders | yes | no (they use private APIs, which App Review rejects) |
@@ -55,7 +58,7 @@ Only the **Odyssey OLED G8 (G80SD, 2024)** has been tested, over DisplayPort. Co
 
 ## Install
 
-Download `SamsungDisplayMate-<version>-arm64.zip` from [Releases](https://github.com/EthanPany/samsung-display-mate/releases/latest), unzip it, and move **Samsung Display Mate** to Applications.
+Download `Monikey-<version>-arm64.zip` from [Releases](https://github.com/EthanPany/samsung-display-mate/releases/latest), unzip it, and move **Samsung Display Mate** to Applications.
 
 From 1.0.4 on, each release also includes `SHA256SUMS.txt`. To check your download, put both files in one folder and run `shasum -a 256 -c SHA256SUMS.txt`.
 
@@ -66,7 +69,7 @@ From 1.0.4 on, each release also includes `SHA256SUMS.txt`. To check your downlo
 Releases are ad-hoc signed, not signed with an Apple Developer ID, and not notarized. The first time you open the app, macOS blocks it and says it can't check it for malicious software. To open it anyway:
 
 1. Try to open the app once, and close the warning.
-2. Go to **System Settings → Privacy & Security**, scroll down to the message about Samsung Display Mate, and choose **Open Anyway**. Confirm with your password.
+2. Go to **System Settings → Privacy & Security**, scroll down to the message about Monikey, and choose **Open Anyway**. Confirm with your password.
 
 You only need to do this once per downloaded version.
 
@@ -77,7 +80,7 @@ You only need to do this once per downloaded version.
 
 ### Input Monitoring permission
 
-In the **General** tab, click **Allow…** and turn on Samsung Display Mate under **System Settings → Privacy & Security → Input Monitoring**. The app needs this to hear your brightness, volume and mute keys. It only listens; macOS still gets the keys too. Sliders, presets and the menu bar panel work without it. You can also turn on **Open at login** in the same tab.
+In the **General** tab, click **Allow…** and turn on Monikey under **System Settings → Privacy & Security → Input Monitoring**. The app needs this to hear your brightness, volume and mute keys. It only listens; macOS still gets the keys too. Sliders, presets and the menu bar panel work without it. You can also turn on **Open at login** in the same tab.
 
 ## Known limitations
 

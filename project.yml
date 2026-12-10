@@ -28,12 +28,12 @@ targets:
       - target: SamsungDisplayMateControls
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ethanpan.SamsungDisplayMate
-        PRODUCT_NAME: Samsung Display Mate
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanpan.Monikey
+        PRODUCT_NAME: Monikey
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_LSUIElement: YES
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Samsung Display Mate finds and controls your Samsung monitor on your local network.
-        INFOPLIST_KEY_CFBundleDisplayName: Samsung Display Mate
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Monikey finds and controls your Samsung monitor on your local network.
+        INFOPLIST_KEY_CFBundleDisplayName: Monikey
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_FILE: Sources/App/Info.plist
         ENABLE_APP_SANDBOX: YES
@@ -55,12 +55,12 @@ targets:
     info:
       path: Sources/Controls/Info.plist
       properties:
-        CFBundleDisplayName: Samsung Display Mate
+        CFBundleDisplayName: Monikey
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.ethanpan.SamsungDisplayMate.Controls
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanpan.Monikey.Controls
         GENERATE_INFOPLIST_FILE: YES
   DisplayMateCoreTests:
     type: bundle.unit-test

@@ -73,7 +73,7 @@ struct PanelView: View {
         HStack(spacing: 8) {
             Image(systemName: "display").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.activeMonitor.map { Bonjour.friendlyName($0.name) } ?? "Samsung Display Mate").font(.headline).lineLimit(1)
+                Text(model.activeMonitor.map { Bonjour.friendlyName($0.name) } ?? "Monikey").font(.headline).lineLimit(1)
                 Text(model.statusText).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

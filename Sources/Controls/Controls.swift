@@ -6,7 +6,7 @@ import WidgetKit
 /// The extension is sandboxed, so it only signals the running app and never talks to the monitor itself.
 private func signal(_ name: String) {
     DistributedNotificationCenter.default().postNotificationName(
-        .init("com.ethanpan.SamsungDisplayMate.\(name)"), object: nil, userInfo: nil, deliverImmediately: true)
+        .init("com.ethanpan.Monikey.\(name)"), object: nil, userInfo: nil, deliverImmediately: true)
 }
 
 struct MuteControlIntent: AppIntent {
@@ -24,7 +24,7 @@ struct PresetControlIntent: AppIntent {
 
 struct MuteControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.ethanpan.SamsungDisplayMate.mute") {
+        StaticControlConfiguration(kind: "com.ethanpan.Monikey.mute") {
             ControlWidgetButton(action: MuteControlIntent()) { Label("Monitor Mute", systemImage: "speaker.slash") }
         }
         .displayName("Monitor Mute")
@@ -32,7 +32,7 @@ struct MuteControl: ControlWidget {
 }
 struct GameControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.ethanpan.SamsungDisplayMate.game") {
+        StaticControlConfiguration(kind: "com.ethanpan.Monikey.game") {
             ControlWidgetButton(action: GameControlIntent()) { Label("Game Mode", systemImage: "gamecontroller") }
         }
         .displayName("Monitor Game Mode")
@@ -40,7 +40,7 @@ struct GameControl: ControlWidget {
 }
 struct PresetControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.ethanpan.SamsungDisplayMate.preset") {
+        StaticControlConfiguration(kind: "com.ethanpan.Monikey.preset") {
             ControlWidgetButton(action: PresetControlIntent()) { Label("Next Preset", systemImage: "sparkles") }
         }
         .displayName("Monitor Preset")
