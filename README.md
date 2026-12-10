@@ -2,11 +2,11 @@
 
 # Monikey
 
-**Brightness and volume keys for Samsung smart monitors.** Monikey is the Mac App Store version of [Samsung Display Mate](https://github.com/EthanPany/samsung-display-mate). It is not affiliated with or endorsed by Samsung.
-
-[![CI](https://github.com/EthanPany/samsung-display-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/EthanPany/samsung-display-mate/actions/workflows/ci.yml)
+[![CI](https://github.com/EthanPany/monikey/actions/workflows/ci.yml/badge.svg)](https://github.com/EthanPany/monikey/actions/workflows/ci.yml)
 
 Control the real brightness and volume of a Samsung smart monitor from your Mac, using your normal keyboard keys.
+
+Monikey was called Samsung Display Mate until version 1.0.4. It is not affiliated with or endorsed by Samsung.
 
 Samsung's Tizen monitors often don't respond to DDC, the standard way Mac apps control external displays. This menu bar app talks to the monitor over your local network instead. It starts working when the monitor is plugged in and steps aside when it's unplugged, so there's nothing to switch on and off.
 
@@ -18,7 +18,6 @@ Traffic stays on your local network. The app has no accounts, no cloud service a
 >
 > | | `main` (GitHub release) | `appstore` (Mac App Store) |
 > |---|---|---|
-> | Name and bundle ID | Samsung Display Mate, `com.ethanpan.SamsungDisplayMate` | Monikey, `com.ethanpan.Monikey` (Apple rejects other companies' trademarks in app names) |
 > | App Sandbox | off | on |
 > | Keyboard keys | caught and taken over (Accessibility) | listened to (Input Monitoring); macOS may also show its own indicator |
 > | Touch Bar sliders | yes | no (they use private APIs, which App Review rejects) |
@@ -58,7 +57,7 @@ Only the **Odyssey OLED G8 (G80SD, 2024)** has been tested, over DisplayPort. Co
 
 ## Install
 
-Download `Monikey-<version>-arm64.zip` from [Releases](https://github.com/EthanPany/samsung-display-mate/releases/latest), unzip it, and move **Samsung Display Mate** to Applications.
+Download `Monikey-<version>-arm64.zip` from [Releases](https://github.com/EthanPany/monikey/releases/latest), unzip it, and move **Monikey** to Applications.
 
 From 1.0.4 on, each release also includes `SHA256SUMS.txt`. To check your download, put both files in one folder and run `shasum -a 256 -c SHA256SUMS.txt`.
 
