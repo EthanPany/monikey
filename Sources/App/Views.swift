@@ -189,13 +189,12 @@ struct GeneralTab: View {
             }
             Section {
                 Toggle("Use brightness and volume keys", isOn: $model.settings.handleKeys)
-                if !model.accessibilityTrusted {
-                    LabeledContent("Needs Accessibility access") {
-                        Button("Allow…") { Accessibility.requestPrompt() }
+                if !model.keyAccessGranted {
+                    LabeledContent("Needs Input Monitoring access") {
+                        Button("Allow…") { KeyAccess.request() }
                     }
                 }
                 Toggle("Show level indicator", isOn: $model.settings.showHUD)
-                Toggle("Add monitor sliders to the Touch Bar", isOn: $model.settings.showTouchBarControls)
             } footer: {
                 Text("Brightness keys follow the screen under the pointer. Volume keys reach the monitor only while its speakers are the sound output. Hold Shift and Option for single steps.")
             }

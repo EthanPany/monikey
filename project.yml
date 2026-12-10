@@ -36,9 +36,14 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Samsung Display Mate
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_FILE: Sources/App/Info.plist
-        ENABLE_APP_SANDBOX: NO
+        ENABLE_APP_SANDBOX: YES
         COMBINE_HIDPI_IMAGES: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: Sources/App/App.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
   SamsungDisplayMateControls:
     type: app-extension
     platform: macOS
