@@ -19,7 +19,7 @@ private let log = Logger(subsystem: "com.ethanpan.Monikey", category: "app")
     private(set) var discovered: [DiscoveredMonitor] = []
     private(set) var displays: [DisplayInfo] = []
     private(set) var activeMonitorID: String?
-    private(set) var accessibilityTrusted = Accessibility.isTrusted
+    private(set) var keyAccessGranted = KeyAccess.isGranted
     private(set) var pairingMessage: String?
     private(set) var isPairing = false
     var lastError: String?
@@ -31,7 +31,6 @@ private let log = Logger(subsystem: "com.ethanpan.Monikey", category: "app")
     @ObservationIgnored private let discovery = MonitorDiscovery()
     @ObservationIgnored private let keys = KeyInterceptor()
     @ObservationIgnored private let hud = HUDController()
-    @ObservationIgnored private let touchBar = TouchBarControls()
     @ObservationIgnored private var tickCount = 0
     @ObservationIgnored private var knob = KnobAccelerator()
     @ObservationIgnored private let feedback = VolumeFeedback()
@@ -75,9 +74,6 @@ private let log = Logger(subsystem: "com.ethanpan.Monikey", category: "app")
                 set(.volume, .int(Int((level * 100).rounded())))
             }
         }
-        touchBar.read = { [unowned self] in (int(.backlight), brightnessMax, int(.volume)) }
-        touchBar.setBrightness = { [unowned self] in set(.backlight, .int($0)) }
-        touchBar.setVolume = { [unowned self] in set(.volume, .int($0)) }
         watcher = DisplayWatcher { [unowned self] in reconcile() }
         discovery.onChange = { [unowned self] found in discoveryChanged(found) }
         discovery.start()
@@ -88,8 +84,8 @@ private let log = Logger(subsystem: "com.ethanpan.Monikey", category: "app")
         }
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [unowned self] _ in
             MainActor.assumeIsolated {
-                let trusted = Accessibility.isTrusted
-                if trusted != accessibilityTrusted { accessibilityTrusted = trusted; syncKeyTap() }
+                let granted = KeyAccess.isGranted
+                if granted != keyAccessGranted { keyAccessGranted = granted; syncKeyTap() }
             }
         }
         reconcile()
@@ -370,10 +366,9 @@ private let log = Logger(subsystem: "com.ethanpan.Monikey", category: "app")
     // MARK: Keys
 
     private func syncKeyTap() {
-        let wanted = settings.handleKeys && accessibilityTrusted && activeMonitorID != nil
+        let wanted = settings.handleKeys && keyAccessGranted && activeMonitorID != nil
         if wanted { keys.start() } else { keys.stop() }
-        touchBar.setVisible(settings.showTouchBarControls && activeMonitorID != nil)
-        log.notice("key tap running: \(self.keys.isRunning), trusted: \(self.accessibilityTrusted)")
+        log.notice("key tap running: \(self.keys.isRunning), key access: \(self.keyAccessGranted)")
     }
 
     private func handleKey(_ key: MediaKey, _ flags: NSEvent.ModifierFlags) -> Bool {

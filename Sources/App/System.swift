@@ -148,10 +148,14 @@ enum LoginItem {
     }
 }
 
-enum Accessibility {
-    static var isTrusted: Bool { AXIsProcessTrusted() }
-    static func requestPrompt() {
-        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+/// The App Store build is sandboxed, so it listens to the media keys (Input Monitoring)
+/// instead of taking them over, which would need Accessibility.
+enum KeyAccess {
+    static var isGranted: Bool { CGPreflightListenEventAccess() }
+    static func request() {
+        guard !CGRequestListenEventAccess(),
+              let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") else { return }
+        NSWorkspace.shared.open(url)
     }
 }
 
@@ -184,15 +188,16 @@ struct DiscoveredMonitor: Identifiable, Equatable {
 
 enum MediaKey: Int { case soundUp = 0, soundDown = 1, brightnessUp = 2, brightnessDown = 3, mute = 7 }
 
-/// Catches media keys only while installed; the app removes it when the monitor is unplugged.
+/// Listens for media keys only while installed; the app removes it when the monitor is unplugged.
+/// The tap is listen-only: macOS still gets every key, so it may show its own indicator too.
 @MainActor final class KeyInterceptor {
-    /// Returns true when the app handled the key, which removes it from the normal system path.
+    /// Returns true when the app handled the key.
     var handler: ((MediaKey, NSEvent.ModifierFlags) -> Bool)?
     /// Called when a key the app handled is released.
     var onRelease: ((MediaKey, NSEvent.ModifierFlags) -> Void)?
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
-    private var swallowedDown = Set<Int>()
+    private var handledDown = Set<Int>()
 
     var isRunning: Bool { tap != nil }
 
@@ -200,12 +205,12 @@ enum MediaKey: Int { case soundUp = 0, soundDown = 1, brightnessUp = 2, brightne
         guard tap == nil else { return }
         let mask = CGEventMask(1 << 14) // NX_SYSDEFINED
         let info = Unmanaged.passUnretained(self).toOpaque()
-        guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+        guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
                                           eventsOfInterest: mask, callback: { _, type, event, info in
             guard let info else { return Unmanaged.passUnretained(event) }
             let me = Unmanaged<KeyInterceptor>.fromOpaque(info).takeUnretainedValue()
-            let swallow = MainActor.assumeIsolated { me.process(type, event) }
-            return swallow ? nil : Unmanaged.passUnretained(event)
+            MainActor.assumeIsolated { me.process(type, event) }
+            return Unmanaged.passUnretained(event)
         }, userInfo: info) else { return }
         let source = CFMachPortCreateRunLoopSource(nil, tap, 0)
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
@@ -221,25 +226,23 @@ enum MediaKey: Int { case soundUp = 0, soundDown = 1, brightnessUp = 2, brightne
         CFMachPortInvalidate(tap)
         self.tap = nil
         source = nil
-        swallowedDown.removeAll()
+        handledDown.removeAll()
     }
 
-    private func process(_ type: CGEventType, _ event: CGEvent) -> Bool {
+    private func process(_ type: CGEventType, _ event: CGEvent) {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            return false
+            return
         }
-        guard let ns = NSEvent(cgEvent: event), ns.type == .systemDefined, ns.subtype.rawValue == 8 else { return false }
+        guard let ns = NSEvent(cgEvent: event), ns.type == .systemDefined, ns.subtype.rawValue == 8 else { return }
         let code = (ns.data1 & 0xFFFF0000) >> 16
-        guard let key = MediaKey(rawValue: code) else { return false }
+        guard let key = MediaKey(rawValue: code) else { return }
         let isDown = ((ns.data1 & 0xFF00) >> 8) == 0xA
         if isDown {
-            guard handler?(key, ns.modifierFlags) == true else { swallowedDown.remove(code); return false }
-            swallowedDown.insert(code)
-            return true
+            if handler?(key, ns.modifierFlags) == true { handledDown.insert(code) } else { handledDown.remove(code) }
+            return
         }
-        guard swallowedDown.remove(code) != nil else { return false }
+        guard handledDown.remove(code) != nil else { return }
         onRelease?(key, ns.modifierFlags)
-        return true
     }
 }

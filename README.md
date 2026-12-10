@@ -14,11 +14,21 @@ Traffic stays on your local network. The app has no accounts, no cloud service a
 
 <img src="docs/settings-display.png" width="420" alt="The Display settings tab, with sliders for brightness, contrast, sharpness, color, tint and shadow detail, plus color tone and sound options">
 
+> **This is the `appstore` branch**, the version for the Mac App Store. It differs from `main`, the GitHub release:
+>
+> | | `main` (GitHub release) | `appstore` (Mac App Store) |
+> |---|---|---|
+> | App Sandbox | off | on |
+> | Keyboard keys | caught and taken over (Accessibility) | listened to (Input Monitoring); macOS may also show its own indicator |
+> | Touch Bar sliders | yes | no (they use private APIs, which App Review rejects) |
+>
+> Everything else is the same. Make shared changes on `main` and merge `main` into `appstore`.
+
 ## Features
 
 - **Keyboard control:** brightness, volume and mute keys adjust the monitor directly. Brightness moves in steps of about 1/16 like macOS. Volume accelerates like a knob: 1 per click when turning slowly, up to 8 when spinning fast. Hold Shift and Option for single steps. The volume feedback sound follows your setting in System Settings → Sound.
 - **Native-looking level banner:** an animated glass capsule with the display's name, the percentage and 16 segments appears in the top corner, styled after the one in macOS 26 and later. Drag it for continuous adjustment.
-- **Touch Bar:** the brightness control works, and a Control Strip button opens brightness and volume sliders for the monitor.
+- **Touch Bar:** the brightness control works.
 - **Automatic plug and unplug:** the app only takes over keys while the monitor is connected.
 - **Sensible key routing:** volume keys apply only while the monitor's speakers are your sound output. Switch to headphones or USB speakers and the keys go straight back to macOS. Brightness keys apply when the pointer is on the monitor's screen.
 - **Menu bar panel:** brightness and volume sliders, quick toggles and presets.
@@ -67,9 +77,9 @@ You only need to do this once per downloaded version.
 1. On the monitor, turn on **IP Remote**: Settings → All Settings → Connection → Network → Expert Settings. Labels vary by firmware.
 2. In the app's **Monitors** tab, click **Pair**, then select **Allow** on the monitor. If the monitor isn't found automatically, enter its IP address and click **Pair**. Allow Local Network access if your Mac asks.
 
-### Accessibility permission
+### Input Monitoring permission
 
-In the **General** tab, click **Allow…** and turn on Monikey under **System Settings → Privacy & Security → Accessibility**. The app needs this to catch your brightness, volume and mute keys. Sliders, presets and the menu bar panel work without it. You can also turn on **Open at login** in the same tab.
+In the **General** tab, click **Allow…** and turn on Monikey under **System Settings → Privacy & Security → Input Monitoring**. The app needs this to hear your brightness, volume and mute keys. It only listens; macOS still gets the keys too. Sliders, presets and the menu bar panel work without it. You can also turn on **Open at login** in the same tab.
 
 ## Known limitations
 
@@ -77,11 +87,10 @@ In the **General** tab, click **Allow…** and turn on Monikey under **System Se
 - **The protocol is undocumented.** Samsung doesn't publish it for general use, so a firmware update could change or break it.
 - **One pairing per monitor (reported).** Pairing another app the same way may sign this one out. Use **Pair Again** if that happens.
 - **Other display utilities can conflict.** BetterDisplay, MonitorControl and similar apps may compete for the same keys, so quit them or turn off their key handling.
-- **Updating resets Accessibility and asks for your keychain.** Releases aren't signed with a stable developer identity, so after an update you may need to remove the app from the Accessibility list and add it again, and enter your login password once when it asks to read its saved pairing (choose **Always Allow**). Building it yourself with your own Apple developer team avoids this.
+- **Updating resets Input Monitoring and asks for your keychain.** Releases aren't signed with a stable developer identity, so after an update you may need to remove the app from the Accessibility list and add it again, and enter your login password once when it asks to read its saved pairing (choose **Always Allow**). Building it yourself with your own Apple developer team avoids this.
 - **Picture mode is read-only.** The test monitor refused picture mode changes in HDR, so the app only displays the current mode.
 - **The macOS volume slider and Apple's Touch Bar volume control stay greyed out.** macOS sees no volume control on DisplayPort audio. Use your keys, the app's panel, or its Touch Bar button instead.
 - **The level banner is drawn by this app.** The real macOS banner requires an entitlement that only Apple can grant (`com.apple.private.system-banner-client`), so the app draws a close match. It doesn't highlight the menu bar icon as the real one does, and an OS update may change how closely they match.
-- **The Touch Bar button uses private macOS APIs.** If a future macOS removes them, the button won't appear, and the rest of the app is unaffected.
 
 ## What's been tested
 
@@ -89,7 +98,6 @@ In the **General** tab, click **Allow…** and turn on Monikey under **System Se
 |---|---|
 | Brightness and volume, by keys and sliders | Confirmed on the test monitor |
 | Level banner | Confirmed |
-| Touch Bar brightness control and Control Strip sliders | Confirmed |
 | Automatic plug and unplug | Confirmed |
 | Bonjour discovery and pairing | Confirmed |
 | Other settings (contrast, color tone, game mode and so on) | The monitor accepts and reports the change, not all checked by eye |
@@ -117,7 +125,7 @@ xcodegen generate
 open SamsungDisplayMate.xcodeproj
 ```
 
-Choose your own team under Signing & Capabilities for each target before running. Signing with your own team also keeps the Accessibility permission and keychain access across rebuilds.
+Choose your own team under Signing & Capabilities for each target before running. Signing with your own team also keeps the Input Monitoring permission and keychain access across rebuilds.
 
 ```sh
 # Unit tests
