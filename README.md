@@ -2,6 +2,8 @@
 
 # Samsung Display Mate
 
+[![CI](https://github.com/EthanPany/samsung-display-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/EthanPany/samsung-display-mate/actions/workflows/ci.yml)
+
 Control the real brightness and volume of a Samsung smart monitor from your Mac, using your normal keyboard keys.
 
 Samsung's Tizen monitors often don't respond to DDC, the standard way Mac apps control external displays. This menu bar app talks to the monitor over your local network instead. It starts working when the monitor is plugged in and steps aside when it's unplugged, so there's nothing to switch on and off.
@@ -43,13 +45,29 @@ Only the **Odyssey OLED G8 (G80SD, 2024)** has been tested, over DisplayPort. Co
 
 ## Install
 
-1. Download the zip from [Releases](https://github.com/EthanPany/samsung-display-mate/releases/latest), unzip it, and move the app to Applications.
-2. Open the app. It isn't notarized, so macOS will block it the first time. Go to **System Settings → Privacy & Security** and choose **Open Anyway**.
-3. On the monitor, turn on **IP Remote**: Settings → All Settings → Connection → Network → Expert Settings. Labels vary by firmware.
-4. In the app's **Monitors** tab, click **Pair**, then select **Allow** on the monitor. Allow Local Network access if your Mac asks.
-5. In the **General** tab, click **Allow…** to give it Accessibility access, which it needs to use your keyboard keys. You can also turn on **Open at login** here.
+Download `SamsungDisplayMate-<version>-arm64.zip` from [Releases](https://github.com/EthanPany/samsung-display-mate/releases/latest), unzip it, and move **Samsung Display Mate** to Applications.
 
-Accessibility access is only used to catch media keys. Sliders and presets work without it.
+From 1.0.4 on, each release also includes `SHA256SUMS.txt`. To check your download, put both files in one folder and run `shasum -a 256 -c SHA256SUMS.txt`.
+
+## First run
+
+### Gatekeeper
+
+Releases are ad-hoc signed, not signed with an Apple Developer ID, and not notarized. The first time you open the app, macOS blocks it and says it can't check it for malicious software. To open it anyway:
+
+1. Try to open the app once, and close the warning.
+2. Go to **System Settings → Privacy & Security**, scroll down to the message about Samsung Display Mate, and choose **Open Anyway**. Confirm with your password.
+
+You only need to do this once per downloaded version.
+
+### Connect the monitor
+
+1. On the monitor, turn on **IP Remote**: Settings → All Settings → Connection → Network → Expert Settings. Labels vary by firmware.
+2. In the app's **Monitors** tab, click **Pair**, then select **Allow** on the monitor. If the monitor isn't found automatically, enter its IP address and click **Pair**. Allow Local Network access if your Mac asks.
+
+### Accessibility permission
+
+In the **General** tab, click **Allow…** and turn on Samsung Display Mate under **System Settings → Privacy & Security → Accessibility**. The app needs this to catch your brightness, volume and mute keys. Sliders, presets and the menu bar panel work without it. You can also turn on **Open at login** in the same tab.
 
 ## Known limitations
 
@@ -89,7 +107,7 @@ The app uses Samsung IP Control, a JSON-RPC service over HTTPS on port 1516 of t
 
 ## Build from source
 
-You'll need Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You'll need an Apple silicon Mac with Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen). The Xcode project isn't checked in; XcodeGen creates it from `project.yml`.
 
 ```sh
 brew install xcodegen
@@ -97,7 +115,7 @@ xcodegen generate
 open SamsungDisplayMate.xcodeproj
 ```
 
-Choose your own team under Signing & Capabilities for each target before running.
+Choose your own team under Signing & Capabilities for each target before running. Signing with your own team also keeps the Accessibility permission and keychain access across rebuilds.
 
 ```sh
 # Unit tests
@@ -106,9 +124,35 @@ xcodebuild test -project SamsungDisplayMate.xcodeproj -scheme SamsungDisplayMate
 # Checks against a real monitor, using a token from pairing
 SDM_HOST=<monitor ip> SDM_TOKEN=<token> scripts/live-check.sh
 
-# Release zip
-scripts/build-release.sh 1.0.0
+# Ad-hoc signed release zip in dist/ (version defaults to the one in project.yml)
+scripts/build-release.sh
 ```
+
+## How releases work
+
+GitHub Actions does the building:
+
+- **Every pull request and push to `main`** runs the **CI** workflow on a macOS runner with Xcode 27: it generates the project, runs the unit tests unsigned, and builds the release zip.
+- **Pushing a tag like `v1.0.4`** runs the **Release** workflow. It checks that the tag matches `MARKETING_VERSION` in `project.yml`, runs the tests, builds the zip with `scripts/build-release.sh`, checks that it unpacks to a valid app with the right version, and publishes a GitHub release with the zip and `SHA256SUMS.txt`.
+
+To cut a release, bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, merge that to `main`, then tag it:
+
+```sh
+git tag v1.0.5 && git push origin v1.0.5
+```
+
+Signing and notarization are optional and off today. If these repository secrets are added, the Release workflow signs the app with a Developer ID using `scripts/sign-and-notarize.sh`, and notarizes and staples it when the notary key is also present:
+
+| Secret | What it is |
+|---|---|
+| `MACOS_CERTIFICATE_P12_BASE64` | Developer ID Application certificate and private key, exported as .p12, base64-encoded |
+| `MACOS_CERTIFICATE_PASSWORD` | Password for that .p12 |
+| `MACOS_SIGNING_IDENTITY` | Its name, such as `Developer ID Application: Name (TEAMID)` |
+| `APPLE_NOTARY_KEY_P8_BASE64` | App Store Connect API key (.p8), base64-encoded, for `notarytool` |
+| `APPLE_NOTARY_KEY_ID` | That key's ID |
+| `APPLE_NOTARY_ISSUER_ID` | Its issuer ID |
+
+Without them, releases are ad-hoc signed and not notarized, as described under [Gatekeeper](#gatekeeper).
 
 ## Credits
 
